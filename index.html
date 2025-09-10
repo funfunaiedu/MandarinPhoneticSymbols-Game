@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>ㄅㄆㄇ 森林派對 Pro</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=GenWanMin+TW:wght@400;700&family=Noto+Sans+TC:wght@400;700&display=swap');
+        :root { --bg-color: #fcfaf2; --text-color: #4A7F4A; --primary-color: #6a994e; --accent-color: #a7c957; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body { height: 100%; overflow: hidden; margin: 0; }
+        body { background-color: var(--primary-color); font-family: 'Noto Sans TC', sans-serif; display: flex; justify-content: center; align-items: center; }
+        .game-world { width: 100%; height: 100%; max-width: 500px; max-height: 900px; background: var(--bg-color); box-shadow: 0 10px 30px rgba(0,0,0,0.2); position: relative; overflow: hidden; display: flex; flex-direction: column; }
+
+        .screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; text-align: center; opacity: 0; visibility: hidden; transition: opacity 0.4s ease-in-out, visibility 0.4s; }
+        .screen.active { opacity: 1; visibility: visible; }
+        
+        .btn { font-family: 'Noto Sans TC', sans-serif; font-weight: bold; font-size: clamp(18px, 4vw, 24px); padding: 12px 30px; border-radius: 50px; border: none; cursor: pointer; background-color: var(--primary-color); color: white; box-shadow: 0 4px #386641; transition: all 0.1s ease-in-out; margin: 10px; }
+        .btn:hover { transform: translateY(-2px); }
+        .btn:active { transform: translateY(2px); box-shadow: 0 2px #386641; }
+        
+        #start-screen h1 { font-family: 'GenWanMin TW', serif; font-size: clamp(40px, 10vw, 50px); }
+        #level-select-screen { background: #a7c957; justify-content: flex-start; padding-top: 60px; }
+        #level-select-screen h2 { font-size: clamp(30px, 8vw, 40px); margin-bottom: 20px; color: white; text-shadow: 1px 1px 2px rgba(0,0,0,0.3); }
+        .level-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; }
+        .level-btn { width: 120px; height: 120px; font-size: 24px; font-family: 'GenWanMin TW', serif; border-radius: 20px; position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 10px; line-height: 1.2; }
+        .level-btn.locked { background: #aaa; color: #777; box-shadow: 0 4px #555; }
+        .level-btn .stars { font-size: 16px; position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); color: #ffc700; text-shadow: 1px 1px #0002; }
+        .level-icon { font-size: 30px; margin-bottom: 5px; }
+
+        #game-screen { justify-content: space-between; padding: 10px; }
+        .top-bar { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 0 10px; }
+        .lives { font-size: 24px; }
+        .progress-bar { flex-grow: 1; height: 15px; background: #e8e5d9; border-radius: 10px; overflow: hidden; margin: 0 15px; }
+        .progress-bar-inner { width: 0%; height: 100%; background: var(--accent-color); transition: width 0.3s; }
+
+        .quiz-content { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; flex-grow: 1; }
+        .question-image { width: clamp(150px, 30vh, 200px); height: clamp(150px, 30vh, 200px); object-fit: contain; margin-bottom: 20px; }
+        #interaction-area { display: flex; justify-content: center; align-items: center; position: relative; }
+        #char-display { font-family: 'GenWanMin TW', serif; font-size: clamp(100px, 25vw, 150px); margin-right: 20px; }
+        #bopomofo-answer { font-family: 'GenWanMin TW', serif; font-size: clamp(38px, 8vw, 45px); }
+        .keyboard { padding: 5px; background: rgba(255,255,255,0.7); border-radius: 10px; }
+        .bopomofo-group { margin-bottom: 5px; text-align: center; }
+        .bopomofo-btn { font-family: 'GenWanMin TW', serif; font-weight: bold; width: clamp(34px, 7.5vw, 42px); height: clamp(34px, 7.5vw, 42px); font-size: clamp(18px, 4vw, 22px); margin: 2px; }
+        #feedback-message { font-size: clamp(18px, 4vw, 22px); font-weight: bold; height: 30px; margin-top: 15px; }
+        .feedback-correct { color: var(--primary-color); }
+        .feedback-wrong { color: #e5383b; }
+        @keyframes celebrate { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+        #interaction-area.correct { animation: celebrate 0.5s ease-in-out; }
+        #interaction-area.wrong { animation: shake 0.4s ease-in-out; }
+        .confetti { position: absolute; width: 8px; height: 15px; opacity: 1; animation: fall 2s ease-out forwards; }
+        @keyframes fall { to { transform: translateY(200px) rotate(360deg); opacity: 0; } }
+        #level-end-screen h2 { font-size: clamp(30px, 8vw, 40px); }
+        #level-end-stars { font-size: clamp(30px, 8vw, 40px); color: #ddd; }
+        #level-end-stars .star.active { color: #ffc700; display: inline-block; animation: star-pop 0.5s ease-out; }
+        @keyframes star-pop { 0% { transform: scale(0); } 80% { transform: scale(1.2); } 100% { transform: scale(1); } }
+        
+        /* 注音排版 */
+        .phonetic-block-wrapper { display: flex; align-items: center; } /* 新增外層容器 */
+        .phonetic-wrapper { position: relative; padding-top: 0.5em; }
+        .light-tone-dot { position: absolute; top: 0; left: 50%; transform: translateX(-50%); }
+        .phonetic-block-horizontal { display: flex; align-items: flex-start; }
+        .phonetic-block-vertical { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+        .vowel-cluster { display: flex; flex-direction: column; justify-content: center; font-size: 0.8em; line-height: 1; margin-left: 2px; }
+        .phonetic-block-vertical .vowel-cluster { margin-left: 0; }
+        .tone-block { font-size: 0.8em; line-height: 1; margin-left: 5px; position: relative; top: 8px; }
+
+        /* iPad 橫向優化 */
+        @media (min-width: 600px) and (min-height: 600px) {
+            .game-world { max-width: 95vw; max-height: 95vh; }
+            .level-btn { width: 150px; height: 150px; font-size: 30px; }
+            .level-icon { font-size: 40px; }
+            .quiz-content { flex-direction: row; }
+            .question-image { width: 30vh; height: 30vh; margin-right: 5vw; margin-bottom: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-world">
+        <!-- 畫面結構 -->
+        <div id="start-screen" class="screen active"><h1>ㄅㄆㄇ 森林派對</h1><p>準備好開始學習了嗎？</p><button id="start-game-btn" class="btn">開始冒險</button></div>
+        <div id="level-select-screen" class="screen"><h2>選擇關卡</h2><div id="level-buttons-container" class="level-buttons"></div></div>
+        <div id="game-screen" class="screen">
+            <div class="top-bar"><div id="lives-display" class="lives"></div><div class="progress-bar"><div id="progress-bar-inner"></div></div></div>
+            <div class="quiz-content">
+                <img id="question-image" src="">
+                <div id="interaction-area">
+                    <div id="char-display"></div>
+                    <div id="bopomofo-answer"></div>
+                </div>
+                <div id="feedback-message"></div>
+            </div>
+            <div class="keyboard">
+                <div class="bopomofo-group" id="consonants"></div><div class="bopomofo-group" id="vowels"></div><div class="bopomofo-group" id="tones"></div>
+                <button id="clear-btn" class="btn" style="font-size:18px; padding: 8px 20px;">清除</button><button id="check-btn" class="btn" style="font-size:18px; padding: 8px 20px;">檢查</button>
+            </div>
+        </div>
+        <div id="level-end-screen" class="screen"><h2 id="level-end-title"></h2><div id="level-end-stars"><span class="star">🌟</span><span class="star">🌟</span><span class="star">🌟</span></div><p id="level-end-message"></p><div><button id="retry-level-btn" class="btn">再玩一次</button><button id="next-level-btn" class="btn">下一關</button><button id="back-to-map-btn" class="btn">回地圖</button></div></div>
+    </div>
+
+    <script>
+    const gameLevels = [
+        { name: "水果", icon: "🍎", questions: [{ char: '蘋', bopomofo: 'ㄆㄧㄥˊ', image: 'https://img.icons8.com/plasticine/200/apple.png' },{ char: '蕉', bopomofo: 'ㄐㄧㄠ', image: 'https://img.icons8.com/plasticine/200/banana.png' },{ char: '瓜', bopomofo: 'ㄍㄨㄚ', image: 'https://img.icons8.com/plasticine/200/watermelon.png' },{ char: '莓', bopomofo: 'ㄇㄟˊ', image: 'https://img.icons8.com/plasticine/200/strawberry.png' },{ char: '桃', bopomofo: 'ㄊㄠˊ', image: 'https://img.icons8.com/plasticine/200/peach.png' }] },
+        { name: "動物", icon: "🐶", questions: [{ char: '貓', bopomofo: 'ㄇㄠ', image: 'https://img.icons8.com/plasticine/200/cat.png' },{ char: '狗', bopomofo: 'ㄍㄡˇ', image: 'https://img.icons8.com/plasticine/200/dog.png' },{ char: '兔', bopomofo: 'ㄊㄨˋ', image: 'https://img.icons8.com/plasticine/200/rabbit.png' },{ char: '魚', bopomofo: 'ㄩˊ', image: 'https://img.icons8.com/plasticine/200/fish.png' },{ char: '熊', bopomofo: 'ㄒㄩㄥˊ', image: 'https://img.icons8.com/plasticine/200/teddy-bear.png' }] },
+        { name: "交通", icon: "🚗", questions: [{ char: '車', bopomofo: 'ㄔㄜ', image: 'https://img.icons8.com/plasticine/200/car.png' },{ char: '船', bopomofo: 'ㄔㄨㄢˊ', image: 'https://img.icons8.com/plasticine/200/boat.png' },{ char: '機', bopomofo: 'ㄐㄧ', image: 'https://img.icons8.com/plasticine/200/airplane-mode-on.png' },{ char: '火', bopomofo: 'ㄏㄨㄛˇ', image: 'https://img.icons8.com/plasticine/200/train.png' },{ char: '單', bopomofo: 'ㄉㄢ', image: 'https://img.icons8.com/plasticine/200/bicycle.png' }] },
+        { name: "身體", icon: "✋", questions: [{ char: '頭', bopomofo: 'ㄊㄡˊ', image: 'https://img.icons8.com/plasticine/200/head.png' },{ char: '手', bopomofo: 'ㄕㄡˇ', image: 'https://img.icons8.com/plasticine/200/hand.png' },{ char: '腳', bopomofo: 'ㄐㄧㄠˇ', image: 'https://img.icons8.com/plasticine/200/foot.png' },{ char: '眼', bopomofo: 'ㄧㄢˇ', image: 'https://img.icons8.com/plasticine/200/visible.png' },{ char: '口', bopomofo: 'ㄎㄡˇ', image: 'https://img.icons8.com/plasticine/200/mouth.png' }] },
+        { name: "家人", icon: "👨‍👩‍👧‍👦", questions: [{ char: '爸', bopomofo: 'ㄅㄚˋ', image: 'https://img.icons8.com/plasticine/200/father.png' },{ char: '媽', bopomofo: 'ㄇㄚ', image: 'https://img.icons8.com/plasticine/200/mother.png' },{ char: '哥', bopomofo: 'ㄍㄜ', image: 'https://img.icons8.com/plasticine/200/boy.png' },{ char: '姐', bopomofo: 'ㄐㄧㄝˇ', image: 'https://img.icons8.com/plasticine/200/girl.png' },{ char: '弟', bopomofo: 'ㄉㄧˋ', image: 'https://img.icons8.com/plasticine/200/baby-boy.png' }] },
+        { name: "學校", icon: "🏫", questions: [{ char: '書', bopomofo: 'ㄕㄨ', image: 'https://img.icons8.com/plasticine/200/book.png' },{ char: '筆', bopomofo: 'ㄅㄧˇ', image: 'https://img.icons8.com/plasticine/200/pen.png' },{ char: '尺', bopomofo: 'ㄔˇ', image: 'https://img.icons8.com/plasticine/200/ruler.png' },{ char: '桌', bopomofo: 'ㄓㄨㄛ', image: 'https://img.icons8.com/plasticine/200/desk.png' },{ char: '椅', bopomofo: 'ㄧˇ', image: 'https://img.icons8.com/plasticine/200/chair.png' }] }
+    ];
+    // --- 【核心修正】注音符號定義 ---
+    const bopomofoParts = { consonants: ['ㄅ','ㄆ','ㄇ','ㄈ','ㄉ','ㄊ','ㄋ','ㄌ','ㄍ','ㄎ','ㄏ','ㄐ','ㄑ','ㄒ','ㄓ','ㄔ','ㄕ','ㄖ','ㄗ','ㄘ','ㄙ'], medials: ['ㄧ', 'ㄨ', 'ㄩ'], finals: ['ㄚ','ㄛ','ㄜ','ㄝ','ㄞ','ㄟ','ㄠ','ㄡ','ㄢ','ㄣ','ㄤ','ㄥ','ㄦ'], tones: ['ˊ', 'ˇ', 'ˋ', '˙'] };
+    const topSideConsonants = ['ㄅ','ㄆ','ㄇ','ㄈ','ㄉ','ㄊ','ㄋ','ㄌ','ㄍ','ㄎ','ㄏ']; // 修正：加入ㄍㄎㄏ
+    const specialStackConsonants = ['ㄐ', 'ㄑ', 'ㄒ'];
+    const allVowelsForButtons = [...new Set([...bopomofoParts.medials, ...bopomofoParts.finals])];
+    
+    document.addEventListener('DOMContentLoaded', () => {
+        const screens = { start: document.getElementById('start-screen'), levelSelect: document.getElementById('level-select-screen'), game: document.getElementById('game-screen'), levelEnd: document.getElementById('level-end-screen') };
+        const interactionArea = document.getElementById('interaction-area');
+        const livesDisplay = document.getElementById('lives-display');
+        const progressBarInner = document.getElementById('progress-bar-inner');
+        const questionImage = document.getElementById('question-image');
+        const charDisplay = document.getElementById('char-display');
+        const bopomofoAnswer = document.getElementById('bopomofo-answer');
+        const feedbackMessage = document.getElementById('feedback-message');
+        const levelSelectContainer = document.getElementById('level-buttons-container');
+        
+        let gameState = { unlockedLevels: 1, stars: {} };
+        let currentLevelIndex = 0, lives = 3, currentQuestions = [], currentQuestionIndex = 0, userAnswer = '', isChecking = false, activeScreen = 'start';
+
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        function playSound(type) {
+            try {
+                const o = audioContext.createOscillator(), g = audioContext.createGain(); o.connect(g); g.connect(audioContext.destination);
+                if (type === 'correct') { o.type = 'sine'; o.frequency.setValueAtTime(600, audioContext.currentTime); } else { o.type = 'square'; o.frequency.setValueAtTime(150, audioContext.currentTime); }
+                g.gain.setValueAtTime(0.2, audioContext.currentTime); g.gain.exponentialRampToValueAtTime(0.00001, audioContext.currentTime + 0.5); o.start(); o.stop(audioContext.currentTime + 0.5);
+            } catch (e) { console.log("Audio couldn't play:", e); }
+        }
+        
+        function showScreen(screenId) { screens[activeScreen].classList.remove('active'); activeScreen = screenId; screens[activeScreen].classList.add('active'); }
+        function triggerConfetti() { for (let i = 0; i < 30; i++) { const c = document.createElement('div'); c.className = 'confetti'; c.style.left = `${Math.random()*100}%`; c.style.top = `${-20-Math.random()*20}px`; c.style.backgroundColor = `hsl(${Math.random()*360}, 100%, 50%)`; c.style.animationDelay = `${Math.random()*0.5}s`; interactionArea.appendChild(c); setTimeout(() => c.remove(), 2000); } }
+
+        function checkAnswer() {
+            if (isChecking) return; isChecking = true;
+            const correctAnswer = currentQuestions[currentQuestionIndex].bopomofo;
+            if (userAnswer === correctAnswer) {
+                playSound('correct'); feedbackMessage.textContent = '答對了！太棒了！'; feedbackMessage.className = 'feedback-correct';
+                interactionArea.classList.add('correct'); triggerConfetti();
+                setTimeout(() => { interactionArea.classList.remove('correct'); currentQuestionIndex++; loadQuestion(); }, 2000);
+            } else {
+                playSound('wrong'); lives--;
+                feedbackMessage.textContent = `差一點點！是 ${correctAnswer}`; feedbackMessage.className = 'feedback-wrong';
+                interactionArea.classList.add('wrong');
+                setTimeout(() => {
+                    interactionArea.classList.remove('wrong');
+                    if (lives <= 0) { endLevel(false); } else { currentQuestionIndex++; loadQuestion(); }
+                }, 2500);
+            }
+            updateLivesDisplay();
+        }
+        
+        function updateLevelSelectScreen() {
+            levelSelectContainer.innerHTML = '';
+            gameLevels.forEach((level, index) => {
+                const isLocked = (index + 1) > gameState.unlockedLevels;
+                const btn = document.createElement('button'); btn.className = `btn level-btn ${isLocked ? 'locked' : ''}`; btn.disabled = isLocked;
+                const stars = gameState.stars[index + 1] || 0;
+                btn.innerHTML = `<div class="level-icon">${level.icon}</div><div>${level.name}</div><div class="stars">${'🌟'.repeat(stars)}${'⭐'.repeat(3-stars)}</div>`;
+                if (!isLocked) { btn.onclick = () => startGame(index); }
+                levelSelectContainer.appendChild(btn);
+            });
+        }
+        
+        function endLevel(isSuccess) {
+            const endScreen = screens.levelEnd;
+            const title = endScreen.querySelector('h2'), starsDisplay = endScreen.querySelectorAll('.star'), msg = endScreen.querySelector('p'), nextBtn = endScreen.querySelector('#next-level-btn'), retryBtn = endScreen.querySelector('#retry-level-btn');
+            if (isSuccess) {
+                title.textContent = "挑戰成功！"; const starsEarned = Math.max(1, lives);
+                const oldStars = gameState.stars[currentLevelIndex + 1] || 0; gameState.stars[currentLevelIndex + 1] = Math.max(oldStars, starsEarned);
+                msg.textContent = starsEarned === 3 ? "完美通關！太厲害了！" : "你真棒！";
+                if ((currentLevelIndex + 2 > gameState.unlockedLevels) && (currentLevelIndex + 1 < gameLevels.length)) { gameState.unlockedLevels = currentLevelIndex + 2; }
+                starsDisplay.forEach((star, i) => { star.classList.remove('active'); if (i < starsEarned) { setTimeout(() => star.classList.add('active'), i * 300); } });
+                nextBtn.style.display = (currentLevelIndex + 1 < gameLevels.length) ? 'inline-block' : 'none'; retryBtn.style.display = 'inline-block';
+            } else {
+                title.textContent = "挑戰失敗"; msg.textContent = "別灰心，再試一次看看！";
+                starsDisplay.forEach(star => star.classList.remove('active'));
+                nextBtn.style.display = 'none'; retryBtn.style.display = 'inline-block';
+            }
+            updateLevelSelectScreen(); showScreen('levelEnd');
+        }
+
+        function loadQuestion() {
+            if (currentQuestionIndex >= currentQuestions.length) { endLevel(true); return; }
+            userAnswer = ''; isChecking = false; feedbackMessage.textContent = ''; updateAnswerDisplay();
+            const q = currentQuestions[currentQuestionIndex]; questionImage.src = q.image; charDisplay.textContent = q.char;
+            progressBarInner.style.width = `${((currentQuestionIndex) / currentQuestions.length) * 100}%`;
+        }
+        function startGame(levelIndex) { currentLevelIndex = levelIndex; lives = 3; currentQuestions = [...gameLevels[levelIndex].questions].sort(() => Math.random() - 0.5); currentQuestionIndex = 0; updateLivesDisplay(); loadQuestion(); showScreen('game'); }
+        function updateLivesDisplay() { livesDisplay.textContent = '❤️'.repeat(lives); }
+        function parseBopomofo(str) { const p = { c: '', m: '', f: '', t: '' }; let r = str; for (const t of bopomofoParts.tones) { if (r.includes(t)) { p.t = t; r = r.replace(t, ''); break; } } if (r.length > 0 && bopomofoParts.consonants.includes(r[0])) { p.c = r[0]; r = r.substring(1); } if (r.length > 0 && bopomofoParts.medials.includes(r[0])) { p.m = r[0]; r = r.substring(1); } p.f = r; return p; }
+        
+        // --- 核心排版邏輯 ---
+        function updateAnswerDisplay() {
+            const parsed = parseBopomofo(userAnswer); let phoneticBlockHTML = '';
+            const cHTML = parsed.c ? `<div class="consonant">${parsed.c}</div>` : '';
+            const vHTML = (parsed.m || parsed.f) ? `<div class="vowel-cluster">${parsed.m ? `<div class="medial">${parsed.m}</div>` : ''}${parsed.f ? `<div class="final">${parsed.f}</div>` : ''}</div>` : '';
+            if (specialStackConsonants.includes(parsed.c)) { const all = [parsed.c, parsed.m, parsed.f].filter(Boolean).join('<br>'); phoneticBlockHTML = `<div class="phonetic-block-vertical">${all}</div>`; }
+            else if (topSideConsonants.includes(parsed.c)) { phoneticBlockHTML = `<div class="phonetic-block-vertical">${cHTML}${vHTML}</div>`; }
+            else { phoneticBlockHTML = `<div class="phonetic-block-horizontal">${cHTML}${vHTML}</div>`; }
+            
+            // 核心修正：將音標包在一個外層容器，確保它永遠在注音的右邊
+            let finalHTML = `<div class="phonetic-block-wrapper">${phoneticBlockHTML}</div>`;
+            if (parsed.t === '˙') { finalHTML = `<div class="phonetic-wrapper"><div class="light-tone-dot">˙</div>${phoneticBlockHTML}</div>`; }
+            else if (parsed.t) { const tHTML = `<div class="tone-block">${parsed.t}</div>`; finalHTML = `<div class="phonetic-block-wrapper">${phoneticBlockHTML}${tHTML}</div>`; }
+            bopomofoAnswer.innerHTML = finalHTML;
+        }
+        
+        function getSymbolType(s) { if (bopomofoParts.consonants.includes(s)) return 'consonant'; if (bopomofoParts.tones.includes(s)) return 'tone'; if (bopomofoParts.medials.includes(s)) return 'medial'; if (bopomofoParts.finals.includes(s)) return 'final'; return null; }
+        function createKeyboard() { const groups = { consonants: bopomofoParts.consonants, vowels: allVowelsForButtons, tones: bopomofoParts.tones }; for (const group in groups) { const container = document.getElementById(group); groups[group].forEach(symbol => { const btn = document.createElement('button'); btn.className = 'bopomofo-btn'; btn.textContent = symbol; btn.onclick = () => { let p = parseBopomofo(userAnswer); const type = getSymbolType(symbol); if (type === 'consonant') p.c = symbol; else if (type === 'tone') p.t = symbol; else if (type === 'medial') p.m = symbol; else if (type === 'final') p.f = symbol; userAnswer = p.c + p.m + p.f + p.t; updateAnswerDisplay(); }; container.appendChild(btn); }); } }
+        
+        document.getElementById('start-game-btn').addEventListener('click', () => { updateLevelSelectScreen(); showScreen('levelSelect'); });
+        document.getElementById('back-to-map-btn').addEventListener('click', () => showScreen('levelSelect'));
+        document.getElementById('retry-level-btn').addEventListener('click', () => startGame(currentLevelIndex));
+        document.getElementById('next-level-btn').addEventListener('click', () => startGame(currentLevelIndex + 1));
+        document.getElementById('check-btn').addEventListener('click', checkAnswer);
+        document.getElementById('clear-btn').addEventListener('click', () => { userAnswer = ''; updateAnswerDisplay(); });
+        createKeyboard();
+    });
+    </script>
+</body>
+</html>
